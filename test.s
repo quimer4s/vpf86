@@ -1,5 +1,5 @@
 .section .rodata
-	.msg: .string "abc\n"
+	.msg: .string "%%%%%\n"
 
 .section .text
 
@@ -8,6 +8,7 @@
 _start:
 	leaq	.msg(%rip), %rdi
 	movl	$1, %esi
+	pushq	$69
 	call	fpf86
 
 	movq	%rax, %rdi
