@@ -56,6 +56,29 @@ vpf86:
 	incq	-8(%rbp)
 	jmp	.vpf_cond
 .vpf_fmt0:
+	# %...
+	# `-> when this label is reached -8(%rbp) is pointing to the '%', we need
+	# what's next to it
+	incq	-8(%rbp)
+	movq	-8(%rbp), %rax
+	movzbl	(%rax), %edi
+	# there are four cases
+	# 1. %%       : print a literal '%'
+	# 2. %<xy...  : include padding of x for a y format
+	# 3. %x       : raw format
+	# 4. %abc     : garbage
+	cmpb	$'%', %dil
+	je	.vpf_fmtp
+
+
+.vpf_fmtp:
+	movb	$'%', (%r8)
+	incq	%r8
+	incq	-28(%rbp)
+	jmp	.vpf_next
+.vpf_next:
+	incq	-8(%rbp)
+	jmp	.vpf_cond
 
 .vpf_flush:
 	_VPF_PUT
