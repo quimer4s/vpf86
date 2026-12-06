@@ -30,7 +30,7 @@
 xvargs_init:
 	movq	.XVARGS_REF_RBP(%rip), %rax
 	cmpq	$0, %rax
-	jne	.err_thread_safe
+	jne	.xvargs_err_thread_safe
 	addq	.XVARGS_INIT_OFFSET(%rip), %rdi
 	movq	%rdi, .XVARGS_REF_RBP(%rip)
 .xvargs_init_ret:
@@ -39,7 +39,7 @@ xvargs_init:
 xvargs_next:
 	movq	.XVARGS_REF_RBP(%rip), %rax
 	cmpq	$0, %rax
-	jz	.no_setup_err	
+	jz	.xvargs_no_setup_err	
 	movq	.XVARGS_REF_RBP(%rip), %rax
 	movq	.XVARGS_OFFSET(%rip), %rcx
 	movq	(%rax, %rcx, 8), %rax
@@ -51,7 +51,7 @@ xvargs_fini:
 	movq	$0, .XVARGS_OFFSET(%rip)
 	ret
 
-.err_thread_safe:
+.xvargs_err_thread_safe:
 	movq	$1, %rax
 	movq	$2, %rdi
 	leaq	.XVARGS_THREAD_SAFE_ERR_MSG(%rip), %rsi
@@ -61,7 +61,7 @@ xvargs_fini:
 	movq	$1, %rdi
 	syscall
 
-.no_setup_err:
+.xvargs_no_setup_err:
 	movq	$1, %rax
 	movq	$2, %rdi
 	leaq	.XVARGS_NO_SET_UP_ERR_MSG(%rip), %rsi

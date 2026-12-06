@@ -1,0 +1,20 @@
+AS := as
+LD := ld
+
+FILES := deps/isdigit.s deps/strtod.s deps/xvargs.s test/test.s vpf86.s
+FINAL := vpf86
+OUT   := a.out
+
+AS_FLAGS :=
+LD_FLAGS :=
+
+.PHONY: clean all
+
+all: $(FINAL)
+
+$(FINAL): $(OUT)
+	$(LD) $< -o $@
+$(OUT): $(FILES)
+	$(AS) $^ -o $@
+clean:
+	rm -f $(OUT) $(FINAL)
