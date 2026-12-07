@@ -1,5 +1,5 @@
 .section .rodata
-	.fmt: .string "hello %% world!\n"
+	.fmt: .string "%>*"
 .section .text
 .globl _start
 

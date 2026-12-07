@@ -6,7 +6,7 @@ FINAL := vpf86
 OUT   := a.out
 
 AS_FLAGS :=
-LD_FLAGS :=
+LD_FLAGS := -g
 
 .PHONY: clean all
 

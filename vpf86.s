@@ -29,6 +29,8 @@ vpf86:
 	# -12: file descriptor
 	# -20: total number of bytes written
 	# -28: first buffer size
+	# -32: padding type
+	# -40: padding size
 	movq	%rdi, -8(%rbp)
 	movl	%esi, -12(%rbp)
 	#
@@ -38,6 +40,9 @@ vpf86:
 	# first buffer is hold by r8 so we can read/write in a faster way
 	#
 	leaq	.VPF_ST_BUFF(%rip), %r8
+	#
+	movq	%rbp, %rdi
+	call	xvargs_init
 .vpf_cond:
 	movq	-28(%rbp), %rax
 	cmpq	.VPF_ST_BUFF_CAP(%rip), %rax
@@ -68,14 +73,46 @@ vpf86:
 	# 3. %x       : raw format
 	# 4. %abc     : garbage
 	cmpb	$'%', %dil
-	je	.vpf_fmtp
+	je	.vpf_fmt_per
+	#
+	cmpb	$'<', %dil
+	je	.vpf_fmt1
+	cmpb	$'>', %dil
+	je	.vpf_fmt1
+	# if it is not a padding indicator we jump to (3)
+	jmp	.vpf_fmt3
+.vpf_fmt1:
+	incq	-8(%rbp)
+	movq	-8(%rbp), %rax
+	movzbl	(%rax), %edi
+	cmpb	$'*', %dil
+	je	.vpf_fmt2_var
+	call	util_isdigit
+	cmpq	$1, %rax
+	je	.vpf_fmt2_lit
+	jmp	.vpf_fmt3
+.vpf_fmt2_var:
+	call	xvargs_next
+	movq	%rax, -40(%rbp)
+	incq	-8(%rbp)	
+	jmp	.vpf_fmt3
+.vpf_fmt2_lit:	
+	movq	-8(%rbp), %rdi
+	leaq	-40(%rbp), %rsi
+	call	util_strtod
+	addq	%rax, -8(%rbp)	
+	jmp	.vpf_fmt3
+.vpf_fmt3:
+	movq	-40(%rbp), %rdi
+	movq	$60, %rax
+	syscall
 
-
-.vpf_fmtp:
+.vpf_fmt_per:
 	movb	$'%', (%r8)
 	incq	%r8
 	incq	-28(%rbp)
 	jmp	.vpf_next
+
 .vpf_next:
 	incq	-8(%rbp)
 	jmp	.vpf_cond
