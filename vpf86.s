@@ -1,10 +1,7 @@
 .section .rodata
 	.VPF_ST_BUFF_CAP: .quad 4096
-	.VPF_ND_BUFF_CAP: .quad 2048
-
 .section .bss
 	.VPF_ST_BUFF: .zero 4096
-	.VPF_ND_BUFF: .zero 2048
 
 .section .text
 
@@ -29,8 +26,9 @@ vpf86:
 	# -12: file descriptor
 	# -20: total number of bytes written
 	# -28: first buffer size
-	# -32: padding type
-	# -40: padding size
+	# -30: padding type
+	# -38: padding size
+	# -46: revover for -8
 	movq	%rdi, -8(%rbp)
 	movl	%esi, -12(%rbp)
 	#
@@ -61,6 +59,12 @@ vpf86:
 	incq	-8(%rbp)
 	jmp	.vpf_cond
 .vpf_fmt0:
+	# in case the format given is malformed -8(%rbp) will come back
+	# to this value so we do not skip the malformed part but rather
+	# we print it as it is
+	movq	-8(%rbp), %rax
+	movq	%rax, -46(%rbp)
+	incq	-46(%rbp)
 	# %...
 	# `-> when this label is reached -8(%rbp) is pointing to the '%', we need
 	# what's next to it
@@ -82,6 +86,9 @@ vpf86:
 	# if it is not a padding indicator we jump to (3)
 	jmp	.vpf_fmt3
 .vpf_fmt1:
+	# store the padding type 
+	movw	%di, -30(%rbp)
+	#
 	incq	-8(%rbp)
 	movq	-8(%rbp), %rax
 	movzbl	(%rax), %edi
@@ -93,25 +100,43 @@ vpf86:
 	jmp	.vpf_fmt3
 .vpf_fmt2_var:
 	call	xvargs_next
-	movq	%rax, -40(%rbp)
+	movq	%rax, -38(%rbp)
 	incq	-8(%rbp)	
 	jmp	.vpf_fmt3
 .vpf_fmt2_lit:	
 	movq	-8(%rbp), %rdi
-	leaq	-40(%rbp), %rsi
+	leaq	-38(%rbp), %rsi
 	call	util_strtod
 	addq	%rax, -8(%rbp)	
 	jmp	.vpf_fmt3
 .vpf_fmt3:
-	movq	-40(%rbp), %rdi
-	movq	$60, %rax
-	syscall
+	movq	-8(%rbp), %rax
+	movzbl	(%rax), %edi
+	cmpb	$'d', %dil
+	je	.vpf_fmt_int
+	cmpb	$'c', %dil
+	je	.vpf_fmt_chr
+	cmpb	$'s', %dil
+	je	.vpf_fmt_str
+	cmpb	$'b', %dil
+	je	.vpf_fmt_bol
+	# recovering
+	movb	$'%', (%r8)
+	incq	%r8
+	incq	-28(%rbp)	
+	movq	-46(%rbp), %rax
+	movq	%rax, -8(%rbp)	
+	jmp	.vpf_cond
 
 .vpf_fmt_per:
 	movb	$'%', (%r8)
 	incq	%r8
 	incq	-28(%rbp)
 	jmp	.vpf_next
+.vpf_fmt_int:
+.vpf_fmt_chr:
+.vpf_fmt_str:
+.vpf_fmt_bol:
 
 .vpf_next:
 	incq	-8(%rbp)
