@@ -1,5 +1,5 @@
 .section .rodata
-	.fmt: .string "%>*h\n"
+	.fmt: .string "%d\n"
 .section .text
 .globl _start
 

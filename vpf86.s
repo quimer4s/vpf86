@@ -21,7 +21,7 @@
 vpf86:
 	pushq	%rbp
 	movq	%rsp, %rbp
-	subq	$64, %rsp
+	subq	$80, %rsp
 	#  -8: literal string
 	# -12: file descriptor
 	# -20: total number of bytes written
@@ -29,6 +29,10 @@ vpf86:
 	# -30: padding type
 	# -38: padding size
 	# -46: revover for -8
+	# -54: argument length counter (acts like i in a loop) maybe used as helper by some vpf_fmt*
+	# -62: argument as string
+	# -70: argument's length
+	# -78: jump address when vpf_flush is invoked
 	movq	%rdi, -8(%rbp)
 	movl	%esi, -12(%rbp)
 	#
@@ -42,6 +46,10 @@ vpf86:
 	movq	%rbp, %rdi
 	call	xvargs_init
 .vpf_cond:
+	# set jump address so vpf_flush knows where to resume
+	leaq	.vpf_eat(%rip), %rax
+	movq	%rax, -78(%rbp)
+	#
 	movq	-28(%rbp), %rax
 	cmpq	.VPF_ST_BUFF_CAP(%rip), %rax
 	jae	.vpf_flush
@@ -126,22 +134,60 @@ vpf86:
 	incq	-28(%rbp)	
 	movq	-46(%rbp), %rax
 	movq	%rax, -8(%rbp)	
-	jmp	.vpf_cond
-
+	jmp	.vpf_cond	
 .vpf_fmt_per:
 	movb	$'%', (%r8)
 	incq	%r8
 	incq	-28(%rbp)
 	jmp	.vpf_next
 .vpf_fmt_int:
+	# -54 is used as helper as util_dtostr computes
+	call	xvargs_next
+	movq	%rax, %rdi
+	leaq	-54(%rbp), %rsi
+	call	util_dtostr
+	movq	%rax, -62(%rbp)
+	movq	-54(%rbp), %rax
+	movq	%rax, -70(%rbp)
+	jmp	.vpf_fmt_copy
+
 .vpf_fmt_chr:
 .vpf_fmt_str:
 .vpf_fmt_bol:
 
+
+.vpf_fmt_copy:
+	movq	$0, -54(%rbp)
+	# set jump address so vpf_flush knows where to resume
+	leaq	.vpf_fmt_copy_loop(%rip), %rax
+	movq	%rax, -78(%rbp)
+.vpf_fmt_copy_loop:
+	movq	-54(%rbp), %rax
+	cmpq	%rax, -70(%rbp)
+	je	.vpf_fmt_adjust
+
+	movq	-28(%rbp), %rax
+	cmpq	.VPF_ST_BUFF_CAP(%rip), %rax
+	jae	.vpf_flush	
+
+	movq	-62(%rbp), %rax
+	movq	-54(%rbp), %rcx
+	movzbl	(%rax, %rcx), %edi
+	movb	%dil, (%r8)
+	
+	incq	%r8
+	incq	-28(%rbp)
+	incq	-54(%rbp)
+
+
+	jmp	.vpf_fmt_copy_loop
+
+.vpf_fmt_adjust:
+	
+
 .vpf_next:
 	incq	-8(%rbp)
 	jmp	.vpf_cond
-
 .vpf_flush:
 	_VPF_PUT
 	#
@@ -150,7 +196,8 @@ vpf86:
 	#
 	movq	$0, -28(%rbp)
 	leaq	.VPF_ST_BUFF(%rip), %r8
-	jmp	.vpf_eat
+	movq	-78(%rbp), %rax
+	jmp	*%rax
 .vpf_fini:
 	_VPF_PUT
 .vpf_ret:	

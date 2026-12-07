@@ -1,7 +1,7 @@
 AS := as
 LD := ld
 
-FILES := deps/isdigit.s deps/strtod.s deps/xvargs.s test/test.s vpf86.s
+FILES := deps/isdigit.s deps/strtod.s deps/xvargs.s deps/dtostr.s test/test.s vpf86.s
 FINAL := vpf86
 OUT   := a.out
 
