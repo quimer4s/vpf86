@@ -21,7 +21,7 @@
 vpf86:
 	pushq	%rbp
 	movq	%rsp, %rbp
-	subq	$80, %rsp
+	subq	$96, %rsp
 	#  -8: literal string
 	# -12: file descriptor
 	# -20: total number of bytes written
@@ -33,6 +33,7 @@ vpf86:
 	# -62: argument as string
 	# -70: argument's length
 	# -78: jump address when vpf_flush is invoked
+	# -86: computed padd
 	movq	%rdi, -8(%rbp)
 	movl	%esi, -12(%rbp)
 	#
@@ -140,6 +141,8 @@ vpf86:
 	incq	%r8
 	incq	-28(%rbp)
 	jmp	.vpf_next
+.vpf_fmt_chr:
+
 .vpf_fmt_int:
 	# -54 is used as helper as util_dtostr computes
 	call	xvargs_next
@@ -149,42 +152,84 @@ vpf86:
 	movq	%rax, -62(%rbp)
 	movq	-54(%rbp), %rax
 	movq	%rax, -70(%rbp)
-	jmp	.vpf_fmt_copy
-
-.vpf_fmt_chr:
+	jmp	.vpf_fmt_copy_check_bounds
 .vpf_fmt_str:
 .vpf_fmt_bol:
 
-
-.vpf_fmt_copy:
-	movq	$0, -54(%rbp)
-	# set jump address so vpf_flush knows where to resume
-	leaq	.vpf_fmt_copy_loop(%rip), %rax
-	movq	%rax, -78(%rbp)
+.vpf_fmt_copy_check_bounds:
+	movq	-70(%rbp), %rdi
+	movq	-38(%rbp), %rsi
+	call	util_max
+	#
+	leaq	.vpf_fmt_copy_check_padding(%rip), %rdi
+	movq	%rdi, -78(%rbp)
+	# bytes left in the buffer + max_length < .VPF_ST_BUFF_CAP (?)
+	movq	%rax, %rbx
+	movq	-28(%rbp), %rax
+	addq	%rbx, %rax
+	cmpq	.VPF_ST_BUFF_CAP(%rip), %rax
+	jae	.vpf_flush
+.vpf_fmt_copy_check_padding:
+	xorq	%rdi, %rdi
+	movw	-30(%rbp), %di
+	cmpw	$0, %di
+	je	.vpf_fmt_copy_setup
+	# compute padding needed	
+	# paddsz - argsz < 0 ? omit : calculate padding needed
+	movq	-38(%rbp), %rax
+	movq	-70(%rbp), %rbx
+	subq	%rbx, %rax
+	cmpq	$0, %rax
+	jle	.vpf_fmt_copy_setup
+	movq	%rax, -86(%rbp)
+	#
+	cmpw	$'<', %di
+	jne	.vpf_fmt_copy_setup
+.vpf_fmt_copy_add_left_padding:
+	movq	%r8, %rdi
+	movq	$' ', %rsi
+	movq	-86(%rbp), %rdx
+	call	util_memset
+	addq	-86(%rbp), %r8
+	movq	-86(%rbp), %rax
+	addq	%rax, -28(%rbp)
+	movq	$0, -86(%rbp)	
+.vpf_fmt_copy_setup:
+	movq	$0, -54(%rbp)	
 .vpf_fmt_copy_loop:
 	movq	-54(%rbp), %rax
-	cmpq	%rax, -70(%rbp)
-	je	.vpf_fmt_adjust
+	cmpq	-70(%rbp), %rax
+	je	.vpf_fmt_copy_postlude
 
-	movq	-28(%rbp), %rax
-	cmpq	.VPF_ST_BUFF_CAP(%rip), %rax
-	jae	.vpf_flush	
-
-	movq	-62(%rbp), %rax
-	movq	-54(%rbp), %rcx
-	movzbl	(%rax, %rcx), %edi
+	movq	-62(%rbp), %rdi
+	movzbl	(%rdi), %edi
 	movb	%dil, (%r8)
 	
+
+
 	incq	%r8
 	incq	-28(%rbp)
-	incq	-54(%rbp)
-
-
+	incq	-62(%rbp)
+	incq	-54(%rbp)		
 	jmp	.vpf_fmt_copy_loop
+.vpf_fmt_copy_postlude:
+	movq	-86(%rbp), %rax
+	cmpq	$0, %rax
+	je	.vpf_fmt_reset
 
-.vpf_fmt_adjust:
+	movq	%r8, %rdi				# TODO test
+	movq	$' ', %rsi
+	movq	-86(%rbp), %rdx
+	call	util_memset
+	addq	-86(%rbp), %r8
+	movq	-86(%rbp), %rax
+	addq	%rax, -28(%rbp)
+	movq	$0, -86(%rbp)	
 	
-
+.vpf_fmt_reset:
+	movw	$0, -30(%rbp)
+	movq	$0, -38(%rbp)
+	jmp	.vpf_next
 .vpf_next:
 	incq	-8(%rbp)
 	jmp	.vpf_cond
