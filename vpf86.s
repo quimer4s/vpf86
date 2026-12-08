@@ -1,14 +1,16 @@
 .section .rodata
-	.VPF_ST_BUFF_CAP: .quad 4096
+	.VPF_BUFF_CAP: .quad 4096
+
 .section .bss
-	.VPF_ST_BUFF: .zero 4096
+	.VPF_BUFF: .zero 4096
+	.VPF_TEMP_BUFF: .zero 2
 
 .section .text
 
 .macro _VPF_PUT
 	movq	$1, %rax
 	movl	-12(%rbp), %edi
-	leaq	.VPF_ST_BUFF(%rip), %rsi
+	leaq	.VPF_BUFF(%rip), %rsi
 	movq	-28(%rbp), %rdx
 	syscall	
 .endm
@@ -42,7 +44,7 @@ vpf86:
 	#
 	# first buffer is hold by r8 so we can read/write in a faster way
 	#
-	leaq	.VPF_ST_BUFF(%rip), %r8
+	leaq	.VPF_BUFF(%rip), %r8
 	#
 	movq	%rbp, %rdi
 	call	xvargs_init
@@ -52,7 +54,7 @@ vpf86:
 	movq	%rax, -78(%rbp)
 	#
 	movq	-28(%rbp), %rax
-	cmpq	.VPF_ST_BUFF_CAP(%rip), %rax
+	cmpq	.VPF_BUFF_CAP(%rip), %rax
 	jae	.vpf_flush
 .vpf_eat:
 	movq	-8(%rbp), %rax
@@ -142,7 +144,12 @@ vpf86:
 	incq	-28(%rbp)
 	jmp	.vpf_next
 .vpf_fmt_chr:
-
+	call	xvargs_next	
+	leaq	.VPF_TEMP_BUFF(%rip), %rdi
+	movb	%al, (%rdi)	
+	movq	$1, -70(%rbp)
+	movq	%rdi, -62(%rbp)
+	jmp	.vpf_fmt_copy_check_bounds
 .vpf_fmt_int:
 	# -54 is used as helper as util_dtostr computes
 	call	xvargs_next
@@ -163,11 +170,11 @@ vpf86:
 	#
 	leaq	.vpf_fmt_copy_check_padding(%rip), %rdi
 	movq	%rdi, -78(%rbp)
-	# bytes left in the buffer + max_length < .VPF_ST_BUFF_CAP (?)
+	# bytes left in the buffer + max_length < .VPF_BUFF_CAP (?)
 	movq	%rax, %rbx
 	movq	-28(%rbp), %rax
 	addq	%rbx, %rax
-	cmpq	.VPF_ST_BUFF_CAP(%rip), %rax
+	cmpq	.VPF_BUFF_CAP(%rip), %rax
 	jae	.vpf_flush
 .vpf_fmt_copy_check_padding:
 	xorq	%rdi, %rdi
@@ -200,13 +207,9 @@ vpf86:
 	movq	-54(%rbp), %rax
 	cmpq	-70(%rbp), %rax
 	je	.vpf_fmt_copy_postlude
-
 	movq	-62(%rbp), %rdi
 	movzbl	(%rdi), %edi
 	movb	%dil, (%r8)
-	
-
-
 	incq	%r8
 	incq	-28(%rbp)
 	incq	-62(%rbp)
@@ -216,16 +219,14 @@ vpf86:
 	movq	-86(%rbp), %rax
 	cmpq	$0, %rax
 	je	.vpf_fmt_reset
-
-	movq	%r8, %rdi				# TODO test
+	movq	%r8, %rdi				# TODO may turn into a macro
 	movq	$' ', %rsi
 	movq	-86(%rbp), %rdx
 	call	util_memset
 	addq	-86(%rbp), %r8
 	movq	-86(%rbp), %rax
 	addq	%rax, -28(%rbp)
-	movq	$0, -86(%rbp)	
-	
+	movq	$0, -86(%rbp)
 .vpf_fmt_reset:
 	movw	$0, -30(%rbp)
 	movq	$0, -38(%rbp)
@@ -240,7 +241,7 @@ vpf86:
 	addq	%rax, -20(%rbp)
 	#
 	movq	$0, -28(%rbp)
-	leaq	.VPF_ST_BUFF(%rip), %r8
+	leaq	.VPF_BUFF(%rip), %r8
 	movq	-78(%rbp), %rax
 	jmp	*%rax
 .vpf_fini:

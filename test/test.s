@@ -1,12 +1,12 @@
 .section .rodata
-	.fmt: .string "%>6dhola\n"
+	.fmt: .string "%<3c\n"
 .section .text
 .globl _start
 
 _start:
 	leaq	.fmt(%rip), %rdi
 	movq	$1, %rsi
-	pushq	$675
+	pushq	$97
 	call	vpf86
 
 	movq	%rax, %rdi
