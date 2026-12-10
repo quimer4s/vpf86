@@ -161,6 +161,12 @@ vpf86:
 	movq	%rax, -70(%rbp)
 	jmp	.vpf_fmt_copy_check_bounds
 .vpf_fmt_str:
+	call	xvargs_next	
+	movq	%rax, -62(%rbp)
+	movq	%rax, %rdi
+	call	util_strlen
+	movq	%rax, -70(%rbp)
+	jmp	.vpf_fmt_copy_check_bounds
 .vpf_fmt_bol:
 
 .vpf_fmt_copy_check_bounds:

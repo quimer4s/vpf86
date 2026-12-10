@@ -1,12 +1,13 @@
 .section .rodata
-	.fmt: .string "%<3c\n"
+	.fmt: .string "%s\n"
+	.msg: .string "hello world!"
 .section .text
 .globl _start
 
 _start:
 	leaq	.fmt(%rip), %rdi
-	movq	$1, %rsi
-	pushq	$97
+	leaq	.msg(%rip), %rax
+	pushq	%rax
 	call	vpf86
 
 	movq	%rax, %rdi
