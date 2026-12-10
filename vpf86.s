@@ -1,6 +1,12 @@
 .section .rodata
 	.VPF_BUFF_CAP: .quad 4096
 
+	.VPF_TRUE_FMT: .string "true"
+	.VPF_FALSE_FMT: .string "false"
+
+	.VPF_TRUE_LEN: .quad 4
+	.VPF_FALSE_LEN: .quad 5
+
 .section .bss
 	.VPF_BUFF: .zero 4096
 	.VPF_TEMP_BUFF: .zero 2
@@ -167,8 +173,21 @@ vpf86:
 	call	util_strlen
 	movq	%rax, -70(%rbp)
 	jmp	.vpf_fmt_copy_check_bounds
-.vpf_fmt_bol:
-
+.vpf_fmt_bol:	
+	call	xvargs_next
+	cmpq	$0, %rax
+	je	.vpf_fmt_bol_false
+	leaq	.VPF_TRUE_FMT(%rip), %rax
+	movq	%rax, -62(%rbp)
+	movq	.VPF_TRUE_LEN(%rip), %rax
+	movq	%rax, -70(%rbp)	
+	jmp	.vpf_fmt_copy_check_bounds
+.vpf_fmt_bol_false:
+	leaq	.VPF_FALSE_FMT(%rip), %rax
+	movq	%rax, -62(%rbp)
+	movq	.VPF_FALSE_LEN(%rip), %rax
+	movq	%rax, -70(%rbp)	
+	jmp	.vpf_fmt_copy_check_bounds
 .vpf_fmt_copy_check_bounds:
 	movq	-70(%rbp), %rdi
 	movq	-38(%rbp), %rsi
