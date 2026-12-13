@@ -1,20 +1,3 @@
-#  .section .rodata
-#  	.msg: .string "345"
-#  .section .text
-#  .globl _start
-#  _start:
-#  	pushq	%rbp
-#  	movq	%rsp, %rbp
-#  	subq	$8, %rsp
-#  
-#  	leaq	.msg(%rip), %rdi
-#  	leaq	-8(%rbp), %rsi
-#  	call	util_strtod
-#  	
-#  	movq	%rax, %rdi
-#  	movq	$60, %rax
-#  	syscall	
-
 .section .text
 .globl util_strtod
 
@@ -51,7 +34,7 @@ util_strtod:
 	cmpb	$0, %dil
 	je	.strtod_fini
 	#
-	cmpb	$'1', %dil
+	cmpb	$'0', %dil
 	jl	.strtod_fini
 	cmpb	$'9', %dil
 	jg	.strtod_fini
