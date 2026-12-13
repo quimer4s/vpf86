@@ -1,27 +1,12 @@
-# single/vpf86.s -- amalgamated vpf86 + dependencies
-#
-# Generated from:
-#   vpf86.s
-#   deps/isdigit.s
-#   deps/strtod.s
-#   deps/xvargs.s
-#   deps/dtostr.s
-#   deps/max.s
-#   deps/memset.s
-#   deps/strlen.s
-#
-# Build:
-#   as single/vpf86.s your_program.s -o program.o
-#   ld program.o -o program
-
-# =====================================================================
-# vpf86.s
-# =====================================================================
-
 # vpf86 - vprintf for x86_64
 #
 # small implementation of vpfintf function from glibc but for x86_64
 # with raw syscalls and no thread-safe
+#
+# this is presented as a single file but in reality vpf86 highly depends
+# on other functions. The implementation is about 300 loc but with all
+# other helper functions it reaches ~700 loc. Helper functions can be
+# found in 'xutils' repo
 #
 # juan diego pm
 
@@ -326,13 +311,6 @@ vpf86:
 	leave
 	ret
 
-# =====================================================================
-
-# deps/isdigit.s
-
-# =====================================================================
-
-
 # isdigit - like, literally!
 #
 # tells whether a byte given is a digit [0-9] or not
@@ -359,13 +337,6 @@ util_isdigit:
 .isdig_no:
 	movq	$0, %rax
 	jmp	.isdig_fini
-
-# =====================================================================
-
-# deps/strtod.s
-
-# =====================================================================
-
 
 # strtod - string to integer
 #
@@ -442,13 +413,6 @@ util_strtod:
 	movq	-24(%rbp), %rax
 	leave
 	ret
-
-# =====================================================================
-
-# deps/xvargs.s
-
-# =====================================================================
-
 
 # xvargs - variadic arguments
 #
@@ -535,13 +499,6 @@ xvargs_fini:
 	movq	$60, %rax
 	movq	$1, %rdi
 	syscall
-
-# =====================================================================
-
-# deps/dtostr.s
-
-# =====================================================================
-
 
 # dtostr - number to string (buffer)
 #
@@ -641,13 +598,6 @@ util_dtostr:
 	leave
 	ret
 
-# =====================================================================
-
-# deps/max.s
-
-# =====================================================================
-
-
 # max - maximum
 #
 # takes the maximum between two numbers
@@ -672,13 +622,6 @@ util_max:
 .max_rsi:
 	movq	%rsi, %rax
 	ret
-
-# =====================================================================
-
-# deps/memset.s
-
-# =====================================================================
-
 
 # memset - memory setter
 #
@@ -716,13 +659,6 @@ util_memset:
 .memset_fini:
 	leave
 	ret
-
-# =====================================================================
-
-# deps/strlen.s
-
-# =====================================================================
-
 
 # strlen - string length (null terminated)
 #
