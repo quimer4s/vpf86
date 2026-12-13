@@ -17,7 +17,7 @@
 # Exit status is the number of failed tests.
 #
 #
-# NOTE: this is an AI generated file!
+# note: this is an AI generated file!
 
 .section .rodata
 

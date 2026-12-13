@@ -1,10 +1,19 @@
+# strtod - string to integer
+#
+# turns a buffer into its integer version
+# "123" turns into 123
+#
+# juan diego pm
+
 .section .text
 .globl util_strtod
 
-# rdi: source
+#
+# rdi: source (string)
 # rsi: pointer where result will be saved
 #
-# rax: number of bytes ran
+# rax: number of bytes ran within source
+#
 util_strtod:
 	pushq	%rbp
 	movq	%rsp, %rbp

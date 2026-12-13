@@ -1,8 +1,19 @@
+# strlen - string length (null terminated)
+#
+# indicates the number of bytes a string has before
+# reaching null byte (\0)
+#
+# juan diego pm
+
 .section  .text
 
 .globl util_strlen
 
+#
 # rdi: string
+#
+# rax: string's length
+#
 util_strlen:
 	pushq	%rbp
 	movq	%rsp, %rbp

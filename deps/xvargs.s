@@ -1,3 +1,11 @@
+# xvargs - variadic arguments
+#
+# implements variadic arguments in x86_64 so functions can take
+# several arguments and defines a way in which the arguments should
+# be processed
+#
+# juan diego pm
+
 .section .rodata
 	.XVARGS_THREAD_SAFE_ERR_MSG: .string "xvargs: xvargs is not thread-safe\n"
 	.XVARGS_THREAD_SAFE_ERR_LEN: .quad   34
@@ -27,6 +35,9 @@
 .globl xvargs_next
 .globl xvargs_fini
 
+#
+# no args, no return
+#
 xvargs_init:
 	movq	.XVARGS_REF_RBP(%rip), %rax
 	cmpq	$0, %rax
@@ -35,7 +46,9 @@ xvargs_init:
 	movq	%rdi, .XVARGS_REF_RBP(%rip)
 .xvargs_init_ret:
 	ret
-
+#
+# no args, no return
+#
 xvargs_next:
 	movq	.XVARGS_REF_RBP(%rip), %rax
 	cmpq	$0, %rax
@@ -45,12 +58,13 @@ xvargs_next:
 	movq	(%rax, %rcx, 8), %rax
 	incq	.XVARGS_OFFSET(%rip)
 	ret
-
+#
+# no args, no return
+#
 xvargs_fini:
 	movq	$0, .XVARGS_REF_RBP(%rip)
 	movq	$0, .XVARGS_OFFSET(%rip)
 	ret
-
 .xvargs_err_thread_safe:
 	movq	$1, %rax
 	movq	$2, %rdi
@@ -60,7 +74,6 @@ xvargs_fini:
 	movq	$60, %rax
 	movq	$1, %rdi
 	syscall
-
 .xvargs_no_setup_err:
 	movq	$1, %rax
 	movq	$2, %rdi

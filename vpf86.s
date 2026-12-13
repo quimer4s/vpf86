@@ -1,3 +1,10 @@
+# vpf86 - vprintf for x86_64
+#
+# small implementation of vpfintf function from glibc but for x86_64
+# with raw syscalls and no thread-safe
+#
+# juan diego pm
+
 .section .rodata
 	.VPF_BUFF_CAP: .quad 4096
 
@@ -50,9 +57,13 @@
 
 .globl vpf86
 
+#
 # rdi: format string
 # esi: file descriptor
 # ...: arguments pushed into the stack (reverse order)
+#
+# rax: total number of bytes written
+#
 vpf86:
 	pushq	%rbp
 	movq	%rsp, %rbp

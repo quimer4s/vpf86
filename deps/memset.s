@@ -1,12 +1,24 @@
+# memset - memory setter
+#
+# fills a region of memory with an specific
+# byte (c) value within a range (n)
+#
+# note: it is responability of the caller checking n
+#       is within bounds
+#
+# juan diego pm
+
 .section .text
 
 .globl util_memset
 
-# rdi: chunk of memory
-# rsi: byte to fill with
-# rdx: n bytes
 #
-# note: it is responability of the caller checking n is within bounds
+# rdi: chunk of memory
+# rsi: byte to fill with (c)
+# rdx: range (n)
+#
+# no return
+#
 util_memset:
 	pushq	%rbp
 	movq	%rsp, %rbp

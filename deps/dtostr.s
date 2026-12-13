@@ -1,3 +1,10 @@
+# dtostr - number to string (buffer)
+#
+# converts a given integer number into its
+# representation as a string
+#
+# juan diego pm
+
 .section .rodata
 	.dtostr_cap: .quad 256
 
@@ -8,8 +15,13 @@
 
 .globl util_dtostr
 
+#
 # rdi: number to parse
-# rsi: pointer to store number's length as string
+# rsi: string length (number digits [if the number
+#      is negative, rsi takes care of it as well])
+#
+# rax: memory address of .dtostr_buf
+#
 util_dtostr:
 	pushq	%rbp
 	movq	%rsp, %rbp
